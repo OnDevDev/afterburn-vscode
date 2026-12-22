@@ -1,0 +1,85 @@
+{
+  "name": "afterburn",
+  "displayName": "Afterburn: AI Usage",
+  "description": "Claude Code와 Codex의 남은 한도를 상태바에 간단히 표시합니다.",
+  "version": "0.2.0",
+  "publisher": "OnDevDev",
+  "private": true,
+  "keywords": ["claude", "claude code", "codex", "usage", "rate limit"],
+  "license": "MIT",
+  "repository": { "type": "git", "url": "https://github.com/OnDevDev/afterburn-vscode.git" },
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "extensionKind": [
+    "ui"
+  ],
+  "main": "./out/extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "afterburn.refresh",
+        "title": "Afterburn: 지금 새로고침"
+      }
+    ],
+    "configuration": {
+      "title": "Afterburn",
+      "properties": {
+        "afterburn.showClaude": {
+          "type": "boolean",
+          "default": true,
+          "description": "Claude Code 사용량 표시"
+        },
+        "afterburn.showCodex": {
+          "type": "boolean",
+          "default": true,
+          "description": "Codex 사용량 표시"
+        },
+        "afterburn.refreshMinutes": {
+          "type": "number",
+          "default": 5,
+          "minimum": 1,
+          "maximum": 120,
+          "description": "자동 새로고침 간격(분)"
+        },
+        "afterburn.warnPercent": {
+          "type": "number",
+          "default": 80,
+          "minimum": 1,
+          "maximum": 100,
+          "description": "노란색으로 바뀌는 사용률(%)"
+        },
+        "afterburn.errorPercent": {
+          "type": "number",
+          "default": 95,
+          "minimum": 1,
+          "maximum": 100,
+          "description": "빨간색으로 바뀌는 사용률(%)"
+        },
+        "afterburn.claudePath": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "claude 실행 파일 경로. 비우면 Claude Code 확장에 든 것을 씁니다."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "tsc -p .",
+    "test": "npm run build && node --test test/*.test.js",
+    "package": "npm run build && vsce package"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.43",
+    "@types/vscode": "1.90",
+    "@vscode/vsce": "^4.1.1",
+    "typescript": "^7.1.2"
+  }
+}
