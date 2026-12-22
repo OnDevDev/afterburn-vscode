@@ -1,11 +1,11 @@
 {
   "name": "afterburn",
   "displayName": "Afterburn: AI Usage",
-  "description": "Claude Code와 Codex의 남은 한도를 상태바에 간단히 표시합니다.",
-  "version": "0.2.0",
+  "description": "Claude Code, Codex, Antigravity의 한도 사용률을 상태바에 간단히 표시합니다.",
+  "version": "0.3.0",
   "publisher": "OnDevDev",
   "private": true,
-  "keywords": ["claude", "claude code", "codex", "usage", "rate limit"],
+  "keywords": ["claude", "claude code", "codex", "antigravity", "gemini", "usage", "rate limit"],
   "license": "MIT",
   "repository": { "type": "git", "url": "https://github.com/OnDevDev/afterburn-vscode.git" },
   "engines": {
@@ -41,12 +41,13 @@
           "default": true,
           "description": "Codex 사용량 표시"
         },
+        "afterburn.showAntigravity": { "type": "boolean", "default": true, "description": "Antigravity 사용량 표시 (agy CLI가 설치된 경우에만)" },
         "afterburn.refreshMinutes": {
           "type": "number",
           "default": 5,
           "minimum": 1,
           "maximum": 120,
-          "description": "자동 새로고침 간격(분)"
+          "description": "자동 새로고침 간격(분). Antigravity는 최소 15분입니다."
         },
         "afterburn.warnPercent": {
           "type": "number",
@@ -62,6 +63,7 @@
           "maximum": 100,
           "description": "빨간색으로 바뀌는 사용률(%)"
         },
+        "afterburn.antigravityPath": { "type": "string", "default": "", "scope": "machine", "description": "agy 실행 파일 경로. 비우면 ~/.gemini/bin 에서 찾습니다." },
         "afterburn.claudePath": {
           "type": "string",
           "default": "",

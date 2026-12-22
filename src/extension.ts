@@ -1,7 +1,10 @@
-import { promises as fs } from 'fs';
+import { existsSync, promises as fs } from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 import * as vscode from 'vscode';
-import { BilledCallError, readClaude } from './claude';
+import { readAntigravity } from './antigravity';
+import { readClaude } from './claude';
+import { BilledCallError } from './cli';
 import { readCodex } from './codex';
 import { statusText, tooltip, worstPercent } from './format';
 import { Usage } from './types';
@@ -12,6 +15,8 @@ interface Source {
   setting: string;
   item: vscode.StatusBarItem;
   read(force: boolean): Promise<Usage>;
+  /** 이 PC에 없는 도구는 표시하지 않는다. */
+  available?(): boolean;
   usage?: Usage;
   error?: string;
   /** 자동 조회 중지 (수동 새로고침은 가능) */
@@ -29,38 +34,48 @@ function claudeExe(): string {
   return path.join(ext.extensionPath, 'resources', 'native-binary', process.platform === 'win32' ? 'claude.exe' : 'claude');
 }
 
+function agyExe(): string {
+  return config().get<string>('antigravityPath', '').trim()
+    || path.join(os.homedir(), '.gemini', 'bin', process.platform === 'win32' ? 'agy.exe' : 'agy');
+}
+
 export function activate(context: vscode.ExtensionContext): void {
   const storage = context.globalStorageUri.fsPath;
-  const cacheFile = path.join(storage, 'claude.json');
 
-  // VS Code 창이 여러 개여도 claude 는 간격마다 한 번만 실행되도록 결과를 파일로 나눠 쓴다.
-  async function claudeUsage(force: boolean): Promise<Usage> {
+  // VS Code 창이 여러 개여도 CLI 는 간격마다 한 번만 실행되도록 결과를 파일로 나눠 쓴다.
+  const cached = (key: string, minMs: number, read: () => Promise<Usage>) => async (force: boolean): Promise<Usage> => {
+    const file = path.join(storage, `${key}.json`);
     await fs.mkdir(storage, { recursive: true });
     if (!force) {
       try {
-        const cached: Usage = JSON.parse(await fs.readFile(cacheFile, 'utf8'));
-        if (Array.isArray(cached.limits) && Date.now() - cached.measuredAt < intervalMs() - 5_000) return cached;
+        const saved: Usage = JSON.parse(await fs.readFile(file, 'utf8'));
+        if (Array.isArray(saved.limits) && Date.now() - saved.measuredAt < Math.max(minMs, intervalMs()) - 5_000) return saved;
       } catch { /* 캐시 없음 */ }
     }
-    const usage = await readClaude(claudeExe(), storage);
-    await fs.writeFile(cacheFile, JSON.stringify(usage));
+    const usage = await read();
+    await fs.writeFile(file, JSON.stringify(usage));
     return usage;
-  }
+  };
 
-  const source = (name: string, icon: string, setting: string, priority: number, read: Source['read']): Source => {
+  const source = (name: string, icon: string, setting: string, priority: number, read: Source['read'], available?: Source['available']): Source => {
     const item = vscode.window.createStatusBarItem(`afterburn.${icon}`, vscode.StatusBarAlignment.Right, priority);
     item.name = `${name} 사용량`;
     item.command = 'afterburn.refresh';
     context.subscriptions.push(item);
-    return { name, icon, setting, item, read };
+    return { name, icon, setting, item, read, available };
   };
   const sources = [
-    source('Claude Code', 'claude', 'showClaude', 99.99, claudeUsage),
+    source('Claude Code', 'claude', 'showClaude', 99.99, cached('claude', 0, () => readClaude(claudeExe(), storage))),
     source('Codex', 'openai', 'showCodex', 99.98, () => readCodex()),
+    // 공식 권장 간격이 없어 최소 15분으로 여유 있게 잡는다.
+    source('Antigravity', 'rocket', 'showAntigravity', 99.97,
+      cached('antigravity', 15 * 60_000, () => readAntigravity(agyExe(), storage)), () => existsSync(agyExe())),
   ];
 
+  const visible = (s: Source) => config().get<boolean>(s.setting, true) && (s.available?.() ?? true);
+
   function render(s: Source): void {
-    if (!config().get<boolean>(s.setting, true)) return s.item.hide();
+    if (!visible(s)) return s.item.hide();
     const now = Date.now();
     const worst = worstPercent(s.usage, now) ?? 0;
     s.item.text = statusText(s.icon, s.usage, now);
@@ -75,7 +90,7 @@ export function activate(context: vscode.ExtensionContext): void {
   }
 
   async function update(s: Source, force: boolean): Promise<void> {
-    if (config().get<boolean>(s.setting, true) && (force || !s.halted)) {
+    if (visible(s) && (force || !s.halted)) {
       try {
         s.usage = await s.read(force);
         s.error = undefined;

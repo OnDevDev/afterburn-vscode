@@ -1,7 +1,9 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs'), os = require('os'), path = require('path');
-const { parseClaude, BilledCallError } = require('../out/claude');
+const { parseClaude } = require('../out/claude');
+const { BilledCallError } = require('../out/cli');
+const { parseAntigravity } = require('../out/antigravity');
 const { parseCodex, readCodex } = require('../out/codex');
 const { statusText, tooltip, worstPercent, duration } = require('../out/format');
 
@@ -36,6 +38,18 @@ test('Codex: 큰 로그의 앞쪽 기록도 찾고, 기록 시각이 가장 새�
     fs.writeFileSync(path.join(dir, 'b.jsonl'), jl(codexLine('2026-12-22T04:00:00Z', 60)));
     assert.equal((await readCodex(home)).limits[0].percent, 70);
   } finally { fs.rmSync(home, { recursive: true }); }
+});
+const agy = (buckets, num_turns = 0) => JSON.stringify({ num_turns, command: { data: { groups: [{ name: 'Gemini Models', buckets }] } } });
+test('Antigravity: 남은 비율을 사용률로 뒤집는다', () => {
+  const u = parseAntigravity(agy([{ window: 'weekly', remaining_fraction: 0.75, reset_time: '2026-12-29T00:00:00Z' }, { window: '5h', remaining_fraction: 1 }]), NOW);
+  assert.equal(statusText('rocket', u, NOW), '$(rocket) 25%');
+  assert.equal(u.limits[0].title, 'Gemini Models 주간 한도');
+  assert.equal(u.limits[1].percent, 0);
+});
+test('Antigravity: 값이 없거나 모델 호출이면 오류', () => {
+  assert.throws(() => parseAntigravity(agy([]), NOW), /한도 정보/);
+  assert.throws(() => parseAntigravity('', NOW), /읽지 못했습니다/);
+  assert.throws(() => parseAntigravity(agy([], 1), NOW), BilledCallError);
 });
 test('초기화 시각이 지난 값은 표시하지 않는다', () => {
   const u = { measuredAt: NOW - 1, limits: [{ label: '7d', title: 't', percent: 99, resetsAt: NOW - 1 }] };
