@@ -1,21 +1,16 @@
 import { promises as fs } from 'fs';
 import * as os from 'os';
 import * as path from 'path';
+import { UsageError } from './i18n';
 import { Limit, Usage } from './types';
 
 const CHUNK = 1024 * 1024;
 const MAX_FILES = 20;
 
-function windowLabel(minutes: number): string {
-  if (minutes % 1440 === 0) return `${minutes / 1440}일`;
-  if (minutes % 60 === 0) return `${minutes / 60}시간`;
-  return `${minutes}분`;
-}
-
 function toLimit(raw: any): Limit | undefined {
   if (typeof raw?.used_percent !== 'number') return undefined;
   return {
-    title: raw.window_minutes ? `${windowLabel(raw.window_minutes)} 한도` : '한도',
+    window: raw.window_minutes ?? 'Codex',
     percent: raw.used_percent,
     resetsAt: typeof raw.resets_at === 'number' ? raw.resets_at * 1000 : undefined,
   };
@@ -61,7 +56,7 @@ export async function readCodex(home = process.env.CODEX_HOME || path.join(os.ho
   try {
     names = await fs.readdir(root, { recursive: true });
   } catch {
-    throw new Error('Codex 세션 기록이 없습니다.');
+    throw new UsageError('codexNoSessions');
   }
   const files: { file: string; mtime: number; size: number }[] = [];
   for (const name of names) {
@@ -81,6 +76,6 @@ export async function readCodex(home = process.env.CODEX_HOME || path.join(os.ho
     const found = await readTail(f.file, f.size);
     if (found && (!best || found.measuredAt > best.measuredAt)) best = found;
   }
-  if (!best) throw new Error('최근 Codex 기록에 한도 정보가 없습니다. Codex를 한 번 사용하면 나타납니다.');
+  if (!best) throw new UsageError('codexNoLimits');
   return best;
 }

@@ -1,24 +1,28 @@
 # Afterburn
 
-Claude Code, Codex, Antigravity의 한도 사용률을 VS Code 상태바에 아이콘과 숫자 하나로 표시합니다. 한도가 여러 개면 가장 많이 찬 값을 보여주고, 나머지는 툴팁에 나옵니다.
+English | [한국어](https://github.com/OnDevDev/afterburn-vscode/blob/main/README.ko.md)
 
-- **Claude**: Claude Code의 `/usage` 명령을 실행해 읽습니다. 모델을 호출하지 않습니다.
-- **Codex**: `~/.codex/sessions` 의 최신 기록에서 읽습니다. 마지막으로 Codex를 쓴 시점의 값입니다.
-- **Antigravity**: 공식 CLI의 `agy usage --json` 명령(1.5.22 이상)을 최소 15분 간격으로 실행해 읽습니다. `agy`가 없으면 표시하지 않고, `afterburn.showAntigravity`로 끌 수 있습니다.
+Shows how much of your Claude Code, Codex and Antigravity limits you have used, as one icon and one number per tool in the VS Code status bar. When a tool has several limits, the number is the fullest one and the tooltip lists the rest, leaving out limits you have not started using.
 
-로그인 토큰은 읽지 않습니다. 항목을 클릭하면 새로고침하고, 설정은 `afterburn` 로 찾습니다.
+- **Claude**: runs Claude Code's `/usage` command. It does not call a model.
+- **Codex**: reads the latest records in `~/.codex/sessions`, so the value is from the last time you used Codex on this PC.
+- **Antigravity**: runs the official CLI command `agy usage --json` (1.5.22 or later) at most every 15 minutes, plus when you refresh by hand. Hidden when `agy` is not installed. Turn it off with `afterburn.showAntigravity`.
 
-## 설치
+Afterburn does not read your login tokens. Click an item to refresh it. Search for `afterburn` in Settings to configure it.
 
-### 파일로 설치
+The tooltip is in English by default. Set `afterburn.language` to Korean, Japanese or Simplified Chinese, or to `auto` to follow VS Code.
 
-1. [Releases](https://github.com/OnDevDev/afterburn-vscode/releases)에서 `.vsix` 파일을 받습니다.
-2. VS Code 확장 탭의 `···` 메뉴에서 **VSIX에서 설치**를 누르고 파일을 고릅니다.
-3. 상태바에 보이지 않으면 명령 팔레트에서 `Developer: Reload Window`를 실행합니다.
+## Install
 
-### 명령으로 설치 (Windows PowerShell)
+### From a file
 
-최신 릴리스를 받아 바로 설치합니다. 업데이트할 때도 같은 명령을 씁니다.
+1. Download the `.vsix` file from [Releases](https://github.com/OnDevDev/afterburn-vscode/releases).
+2. In the VS Code Extensions view, open the `···` menu, choose **Install from VSIX**, and pick the file.
+3. If nothing appears in the status bar, run `Developer: Reload Window` from the Command Palette.
+
+### From the command line (Windows PowerShell)
+
+Downloads and installs the latest release. Run it again to update.
 
 ```powershell
 $url = (irm https://api.github.com/repos/OnDevDev/afterburn-vscode/releases/latest).assets.browser_download_url | ? { $_ -like '*.vsix' } | select -First 1
@@ -26,9 +30,9 @@ iwr $url -OutFile "$env:TEMP\afterburn.vsix" -UseBasicParsing
 code --install-extension "$env:TEMP\afterburn.vsix" --force
 ```
 
-### 소스에서 설치
+### From source
 
-Git과 Node.js 22 이상이 필요합니다.
+Requires Git and Node.js 22 or later.
 
 ```
 git clone https://github.com/OnDevDev/afterburn-vscode.git
@@ -38,31 +42,31 @@ npm run package -- -o afterburn.vsix
 code --install-extension afterburn.vsix --force
 ```
 
-### 필요한 것
+### Requirements
 
-설치되어 있고 로그인된 도구만 있으면 됩니다. 쓰지 않는 도구는 설정에서 끄세요.
+You only need the tools you use, installed and signed in. Turn the others off in Settings.
 
-| 도구 | 조건 | 표시 설정 |
+| Tool | Needs | Setting |
 |---|---|---|
-| Claude | Claude Code VS Code 확장 (CLI만 있으면 `afterburn.claudePath`에 실행 파일 경로 지정) | `afterburn.showClaude` |
-| Codex | 이 PC에서 Codex를 한 번 이상 사용한 기록 | `afterburn.showCodex` |
-| Antigravity | `agy` CLI 1.5.22 이상 | `afterburn.showAntigravity` |
+| Claude | The Claude Code VS Code extension (with only the CLI, set `afterburn.claudePath` to the executable) | `afterburn.showClaude` |
+| Codex | Codex used at least once on this PC | `afterburn.showCodex` |
+| Antigravity | `agy` CLI 1.5.22 or later | `afterburn.showAntigravity` |
 
-Windows에서만 동작을 확인했습니다.
+Only tested on Windows.
 
-## 개발
+## Development
 
     npm install
     npm test
     npm run package
 
-### 릴리스
+### Releasing
 
-`npm version` 이 버전을 올려 커밋하고 태그를 만듭니다. 태그를 푸시하면 GitHub Actions가 테스트하고 빌드해 Releases에 올립니다.
+`npm version` bumps the version, commits, and tags. Pushing the tag makes GitHub Actions test, build and publish to Releases.
 
     npm version patch
     git push --follow-tags
 
-## 라이선스
+## License
 
-MIT. Anthropic, OpenAI, Google과 무관한 비공식 확장입니다.
+MIT. Unofficial, and not affiliated with Anthropic, OpenAI or Google.

@@ -4,9 +4,10 @@ import * as path from 'path';
 import * as vscode from 'vscode';
 import { readAntigravity } from './antigravity';
 import { readClaude } from './claude';
-import { BilledCallError } from './cli';
+import { isBilled } from './cli';
 import { readCodex } from './codex';
 import { statusText, tooltip, worstPercent } from './format';
+import { messages, UsageError } from './i18n';
 import { Usage } from './types';
 
 interface Source {
@@ -18,7 +19,7 @@ interface Source {
   /** 이 PC에 없는 도구는 표시하지 않는다. */
   available?(): boolean;
   usage?: Usage;
-  error?: string;
+  error?: unknown;
   /** 자동 조회 중지 (수동 새로고침은 가능) */
   halted?: boolean;
 }
@@ -33,7 +34,7 @@ function claudeExe(): string {
   const custom = config().get<string>('claudePath', '').trim();
   if (custom) return custom;
   const ext = vscode.extensions.getExtension('anthropic.claude-code');
-  if (!ext) throw new Error('Claude Code 확장을 찾지 못했습니다. claudePath 설정에 실행 파일 경로를 넣어 주세요.');
+  if (!ext) throw new UsageError('claudeNotFound');
   return path.join(ext.extensionPath, 'resources', 'native-binary', process.platform === 'win32' ? 'claude.exe' : 'claude');
 }
 
@@ -47,7 +48,7 @@ export function activate(context: vscode.ExtensionContext): void {
 
   // VS Code 창이 여러 개여도 CLI 는 간격마다 한 번만 실행되도록 결과를 파일로 나눠 쓴다.
   const cached = (key: string, minMs: number, read: () => Promise<Usage>) => async (force: boolean): Promise<Usage> => {
-    const file = path.join(storage, `${key}.json`);
+    const file = path.join(storage, `${key}-v2.json`);
     await fs.mkdir(storage, { recursive: true });
     if (!force) {
       try {
@@ -62,7 +63,6 @@ export function activate(context: vscode.ExtensionContext): void {
 
   const source = (name: string, icon: string, setting: string, priority: number, read: Source['read'], available?: Source['available']): Source => {
     const item = vscode.window.createStatusBarItem(`afterburn.${icon}`, vscode.StatusBarAlignment.Right, priority);
-    item.name = `${name} 사용량`;
     item.command = 'afterburn.refresh';
     context.subscriptions.push(item);
     return { name, icon, setting, item, read, available };
@@ -80,17 +80,25 @@ export function activate(context: vscode.ExtensionContext): void {
   function render(s: Source): void {
     if (!visible(s)) return s.item.hide();
     const now = Date.now();
+    const m = messages(config().get<string>('language', 'en'), vscode.env.language);
+    const failure = s.error === undefined ? undefined
+      : s.error instanceof UsageError ? s.error.text(m)
+      : s.error instanceof Error ? s.error.message : String(s.error);
+    s.item.name = m.usage(s.name);
     const worst = worstPercent(s.usage, now) ?? 0;
     s.item.text = statusText(s.icon, s.usage, now);
-    const md = new vscode.MarkdownString(tooltip(s.name, s.usage, s.error, now), true);
+    const color = config().get<boolean>('colorIcons', true) ? COLORS[s.icon] : undefined;
+    const warn = config().get<number>('warnPercent', 80), error = config().get<number>('errorPercent', 95);
+    const md = new vscode.MarkdownString(tooltip({ name: s.name, icon: s.icon, color, warn, error }, s.usage, failure, now, m), true);
+    md.supportHtml = true;
     md.isTrusted = { enabledCommands: ['afterburn.refresh', 'workbench.action.openSettings'] };
     s.item.tooltip = md;
     s.item.backgroundColor =
-      worst >= config().get<number>('errorPercent', 95) ? new vscode.ThemeColor('statusBarItem.errorBackground')
-      : worst >= config().get<number>('warnPercent', 80) ? new vscode.ThemeColor('statusBarItem.warningBackground')
+      worst >= error ? new vscode.ThemeColor('statusBarItem.errorBackground')
+      : worst >= warn ? new vscode.ThemeColor('statusBarItem.warningBackground')
       : undefined;
     // 경고 배경 위에서는 글자가 묻히지 않게 테마가 정한 색에 맡긴다.
-    s.item.color = s.item.backgroundColor || !config().get<boolean>('colorIcons', true) ? undefined : COLORS[s.icon];
+    s.item.color = s.item.backgroundColor ? undefined : color;
     s.item.show();
   }
 
@@ -102,8 +110,8 @@ export function activate(context: vscode.ExtensionContext): void {
         s.halted = false;
       } catch (e) {
         // 실패해도 마지막 값은 남긴다. 툴팁에 측정 시각과 오류가 함께 보인다.
-        s.error = e instanceof Error ? e.message : String(e);
-        s.halted = e instanceof BilledCallError;
+        s.error = e;
+        s.halted = isBilled(e);
       }
     }
     render(s);
@@ -124,6 +132,7 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand('afterburn.refresh', () => refresh(true)),
     vscode.workspace.onDidChangeConfiguration(e => {
       if (!e.affectsConfiguration('afterburn')) return;
+      sources.forEach(render);
       schedule();
       void refresh(false);
     }),

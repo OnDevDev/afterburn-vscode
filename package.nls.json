@@ -1,0 +1,15 @@
+{
+  "command.refresh": "Afterburn: Refresh Now",
+  "description": "Shows Claude Code, Codex and Antigravity usage limits in the status bar.",
+  "language": "Language of the status bar tooltip.",
+  "language.auto": "Same as VS Code (English if not translated)",
+  "showClaude": "Show Claude Code usage.",
+  "showCodex": "Show Codex usage.",
+  "showAntigravity": "Show Antigravity usage (only when the agy CLI is installed).",
+  "colorIcons": "Use each tool's brand color.",
+  "refreshMinutes": "Automatic refresh interval in minutes. Antigravity uses at least 15.",
+  "warnPercent": "Usage (%) at which the item turns yellow.",
+  "errorPercent": "Usage (%) at which the item turns red.",
+  "claudePath": "Path to the claude executable. Leave empty to use the one in the Claude Code extension.",
+  "antigravityPath": "Path to the agy executable. Leave empty to look in ~/.gemini/bin."
+}

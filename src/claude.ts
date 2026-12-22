@@ -1,4 +1,5 @@
-import { BilledCallError, runCli } from './cli';
+import { runCli } from './cli';
+import { UsageError } from './i18n';
 import { Limit, Usage } from './types';
 
 const ARGS = [
@@ -12,11 +13,11 @@ function toLimit(raw: any): Limit | undefined {
   const at = Date.parse(raw.resets_at ?? '');
   const base = { percent: raw.percent, resetsAt: Number.isNaN(at) ? undefined : at };
   switch (raw.kind) {
-    case 'session': return { ...base, title: '5시간 한도' };
-    case 'weekly_all': return { ...base, title: '주간 한도 (전체)' };
+    case 'session': return { ...base, window: 300 };
+    case 'weekly_all': return { ...base, window: 10080, all: true };
     default: {
       const name = raw.scope?.model?.display_name ?? raw.scope?.surface ?? raw.kind;
-      return { ...base, title: `주간 한도 (${name})` };
+      return { ...base, window: 10080, scope: String(name) };
     }
   }
 }
@@ -27,12 +28,12 @@ export function parseClaude(stdout: string, now: number): Usage {
     let m: any;
     try { m = JSON.parse(line); } catch { continue; }
     if (m.type === 'result' && m.num_turns > 0) {
-      throw new BilledCallError('/usage 가 모델 호출로 처리되어 자동 조회를 멈췄습니다.');
+      throw new UsageError('billed');
     }
     if (m.usage_report) report = m.usage_report;
   }
   if (!Array.isArray(report?.rate_limits?.limits)) {
-    throw new Error('Claude Code가 한도 정보를 주지 않았습니다. 로그인 상태와 버전을 확인하세요.');
+    throw new UsageError('claudeNoLimits');
   }
   const limits = report.rate_limits.limits.map(toLimit).filter((l: Limit | undefined): l is Limit => !!l);
   return { limits, measuredAt: now };

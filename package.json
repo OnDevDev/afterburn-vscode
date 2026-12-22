@@ -1,13 +1,24 @@
 {
   "name": "afterburn",
   "displayName": "Afterburn: AI Usage",
-  "description": "Claude Code, Codex, Antigravity의 한도 사용률을 상태바에 간단히 표시합니다.",
-  "version": "0.3.1",
+  "description": "%description%",
+  "version": "0.4.0",
   "publisher": "OnDevDev",
   "private": true,
-  "keywords": ["claude", "claude code", "codex", "antigravity", "gemini", "usage", "rate limit"],
+  "keywords": [
+    "claude",
+    "claude code",
+    "codex",
+    "antigravity",
+    "gemini",
+    "usage",
+    "rate limit"
+  ],
   "license": "MIT",
-  "repository": { "type": "git", "url": "https://github.com/OnDevDev/afterburn-vscode.git" },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/OnDevDev/afterburn-vscode.git"
+  },
   "engines": {
     "vscode": "^1.90.0"
   },
@@ -25,51 +36,90 @@
     "commands": [
       {
         "command": "afterburn.refresh",
-        "title": "Afterburn: 지금 새로고침"
+        "title": "%command.refresh%"
       }
     ],
     "configuration": {
       "title": "Afterburn",
       "properties": {
+        "afterburn.language": {
+          "type": "string",
+          "enum": [
+            "en",
+            "ko",
+            "ja",
+            "zh-cn",
+            "auto"
+          ],
+          "enumItemLabels": [
+            "English",
+            "한국어",
+            "日本語",
+            "简体中文",
+            "Auto"
+          ],
+          "enumDescriptions": [
+            "",
+            "",
+            "",
+            "",
+            "%language.auto%"
+          ],
+          "default": "en",
+          "description": "%language%"
+        },
         "afterburn.showClaude": {
           "type": "boolean",
           "default": true,
-          "description": "Claude Code 사용량 표시"
+          "description": "%showClaude%"
         },
         "afterburn.showCodex": {
           "type": "boolean",
           "default": true,
-          "description": "Codex 사용량 표시"
+          "description": "%showCodex%"
         },
-        "afterburn.showAntigravity": { "type": "boolean", "default": true, "description": "Antigravity 사용량 표시 (agy CLI가 설치된 경우에만)" },
-        "afterburn.colorIcons": { "type": "boolean", "default": true, "description": "도구별 브랜드 색으로 표시" },
+        "afterburn.showAntigravity": {
+          "type": "boolean",
+          "default": true,
+          "description": "%showAntigravity%"
+        },
+        "afterburn.colorIcons": {
+          "type": "boolean",
+          "default": true,
+          "description": "%colorIcons%"
+        },
         "afterburn.refreshMinutes": {
           "type": "number",
           "default": 5,
           "minimum": 1,
           "maximum": 120,
-          "description": "자동 새로고침 간격(분). Antigravity는 최소 15분입니다."
+          "description": "%refreshMinutes%"
         },
         "afterburn.warnPercent": {
           "type": "number",
           "default": 80,
           "minimum": 1,
           "maximum": 100,
-          "description": "노란색으로 바뀌는 사용률(%)"
+          "description": "%warnPercent%"
         },
         "afterburn.errorPercent": {
           "type": "number",
           "default": 95,
           "minimum": 1,
           "maximum": 100,
-          "description": "빨간색으로 바뀌는 사용률(%)"
+          "description": "%errorPercent%"
         },
-        "afterburn.antigravityPath": { "type": "string", "default": "", "scope": "machine", "description": "agy 실행 파일 경로. 비우면 ~/.gemini/bin 에서 찾습니다." },
+        "afterburn.antigravityPath": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "%antigravityPath%"
+        },
         "afterburn.claudePath": {
           "type": "string",
           "default": "",
           "scope": "machine",
-          "description": "claude 실행 파일 경로. 비우면 Claude Code 확장에 든 것을 씁니다."
+          "description": "%claudePath%"
         }
       }
     }

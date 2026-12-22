@@ -1,0 +1,15 @@
+{
+  "command.refresh": "Afterburn: 지금 새로고침",
+  "description": "Claude Code, Codex, Antigravity의 한도 사용률을 상태바에 간단히 표시합니다.",
+  "language": "상태바 툴팁의 언어",
+  "language.auto": "VS Code 언어를 따름 (번역이 없으면 영어)",
+  "showClaude": "Claude Code 사용량 표시",
+  "showCodex": "Codex 사용량 표시",
+  "showAntigravity": "Antigravity 사용량 표시 (agy CLI가 설치된 경우에만)",
+  "colorIcons": "도구별 브랜드 색으로 표시",
+  "refreshMinutes": "자동 새로고침 간격(분). Antigravity는 최소 15분입니다.",
+  "warnPercent": "노란색으로 바뀌는 사용률(%)",
+  "errorPercent": "빨간색으로 바뀌는 사용률(%)",
+  "claudePath": "claude 실행 파일 경로. 비우면 Claude Code 확장에 든 것을 씁니다.",
+  "antigravityPath": "agy 실행 파일 경로. 비우면 ~/.gemini/bin 에서 찾습니다."
+}
