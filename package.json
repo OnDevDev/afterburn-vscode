@@ -2,7 +2,7 @@
   "name": "afterburn",
   "displayName": "Afterburn: AI Usage",
   "description": "%description%",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "publisher": "OnDevDev",
   "private": true,
   "keywords": [

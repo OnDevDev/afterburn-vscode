@@ -1,3 +1,4 @@
+import { execFile } from 'child_process';
 import { runCli } from './cli';
 import { UsageError } from './i18n';
 import { Limit, Usage } from './types';
@@ -39,4 +40,28 @@ export function parseClaude(stdout: string, now: number): Usage {
   return { limits, measuredAt: now };
 }
 
-export const readClaude = (exe: string, cwd: string) => runCli(exe, ARGS, cwd, parseClaude);
+/** `claude auth status` 에는 이메일과 조직도 들어 있다. 요금제만 꺼내고 나머지는 버린다. */
+export function parsePlan(stdout: string): string | undefined {
+  try {
+    const { planTier, subscriptionType } = JSON.parse(stdout);
+    const plan = planTier || subscriptionType;
+    return typeof plan === 'string' ? plan.replace(/_/g, ' ') : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** 요금제는 부가 정보라 실패해도 사용량 표시를 막지 않는다. */
+function readPlan(exe: string, cwd: string): Promise<string | undefined> {
+  return new Promise(resolve => {
+    const child = execFile(exe, ['auth', 'status', '--json'], { cwd, timeout: 10_000, windowsHide: true },
+      (_err, stdout) => resolve(parsePlan(stdout)));
+    child.stdin?.on('error', () => undefined);
+    child.stdin?.end();
+  });
+}
+
+export async function readClaude(exe: string, cwd: string): Promise<Usage> {
+  const [usage, plan] = await Promise.all([runCli(exe, ARGS, cwd, parseClaude), readPlan(exe, cwd)]);
+  return { ...usage, plan };
+}

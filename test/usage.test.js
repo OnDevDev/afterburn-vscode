@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs'), os = require('os'), path = require('path');
-const { parseClaude } = require('../out/claude');
+const { parseClaude, parsePlan } = require('../out/claude');
 const { LOCALES, messages, UsageError } = require('../out/i18n');
 const { parseAntigravity } = require('../out/antigravity');
 const { parseCodex, readCodex } = require('../out/codex');
@@ -94,4 +94,10 @@ test('툴팁: 안 쓰는 한도는 숨기고, 쓰기 시작하면 보인다', ()
   assert.doesNotMatch(tip(gemini, other), /Other/);
   assert.match(tip(gemini, { ...other, percent: 1 }), /Other/);
   assert.match(tip(other), /Other/);
+});
+test('Claude: 요금제만 꺼내고, 못 읽으면 비워 둔다', () => {
+  assert.equal(parsePlan(JSON.stringify({ email: 'a@b.c', subscriptionType: 'max', planTier: 'max_20x' })), 'max 20x');
+  assert.equal(parsePlan(JSON.stringify({ subscriptionType: 'pro' })), 'pro');
+  assert.equal(parsePlan(JSON.stringify({ loggedIn: false })), undefined);
+  assert.equal(parsePlan('error'), undefined);
 });
