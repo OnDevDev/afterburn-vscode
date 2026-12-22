@@ -23,6 +23,9 @@ interface Source {
   halted?: boolean;
 }
 
+/** 도구별 색. openai 는 ChatGPT 아이콘에 쓰이던 녹색이다. */
+const COLORS: Record<string, string> = { claude: '#D97757', openai: '#10A37F', rocket: '#4285F4' };
+
 const config = () => vscode.workspace.getConfiguration('afterburn');
 const intervalMs = () => Math.max(1, config().get<number>('refreshMinutes', 5)) * 60_000;
 
@@ -86,6 +89,8 @@ export function activate(context: vscode.ExtensionContext): void {
       worst >= config().get<number>('errorPercent', 95) ? new vscode.ThemeColor('statusBarItem.errorBackground')
       : worst >= config().get<number>('warnPercent', 80) ? new vscode.ThemeColor('statusBarItem.warningBackground')
       : undefined;
+    // 경고 배경 위에서는 글자가 묻히지 않게 테마가 정한 색에 맡긴다.
+    s.item.color = s.item.backgroundColor || !config().get<boolean>('colorIcons', true) ? undefined : COLORS[s.icon];
     s.item.show();
   }
 

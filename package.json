@@ -2,7 +2,7 @@
   "name": "afterburn",
   "displayName": "Afterburn: AI Usage",
   "description": "Claude Code, Codex, Antigravity의 한도 사용률을 상태바에 간단히 표시합니다.",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "publisher": "OnDevDev",
   "private": true,
   "keywords": ["claude", "claude code", "codex", "antigravity", "gemini", "usage", "rate limit"],
@@ -42,6 +42,7 @@
           "description": "Codex 사용량 표시"
         },
         "afterburn.showAntigravity": { "type": "boolean", "default": true, "description": "Antigravity 사용량 표시 (agy CLI가 설치된 경우에만)" },
+        "afterburn.colorIcons": { "type": "boolean", "default": true, "description": "도구별 브랜드 색으로 표시" },
         "afterburn.refreshMinutes": {
           "type": "number",
           "default": 5,
